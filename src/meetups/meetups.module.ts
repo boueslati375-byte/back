@@ -1,0 +1,12 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { Meetup } from './entities/meetup.entity';
+import { MeetupsService } from './meetups.service';
+import { MeetupsController } from './meetups.controller';
+
+@Module({
+  imports: [TypeOrmModule.forFeature([Meetup])],
+  controllers: [MeetupsController],
+  providers: [MeetupsService],
+})
+export class MeetupsModule {}

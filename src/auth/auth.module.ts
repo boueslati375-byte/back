@@ -17,7 +17,9 @@ import { RolesModule } from '../roles/roles.module';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        secret: config.get<string>('JWT_SECRET')!,
+        secret:
+          config.get<string>('JWT_SECRET') ??
+          (process.env.NODE_ENV === 'production' ? undefined : 'dev-secret'),
         signOptions: { expiresIn: config.get('JWT_EXPIRES_IN') as any },
       }),
     }),

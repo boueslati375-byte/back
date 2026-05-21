@@ -1,0 +1,58 @@
+import {
+  Controller, Get, Post, Delete, Body, Param, Query,
+  Request, UseGuards, HttpCode, HttpStatus,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { PostsService } from './posts.service';
+import { CreatePostDto } from './dto/create-post.dto';
+import { CreateCommentDto } from './dto/create-comment.dto';
+
+@ApiTags('posts')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
+@Controller('posts')
+export class PostsController {
+  constructor(private readonly postsService: PostsService) {}
+
+  @Get()
+  findAll(
+    @Request() req: any,
+    @Query('feedType') feedType?: string,
+    @Query('niche') niche?: string,
+  ) {
+    return this.postsService.findAll(req.user.id, feedType, niche);
+  }
+
+  @Post()
+  create(@Request() req: any, @Body() dto: CreatePostDto) {
+    return this.postsService.create(dto, req.user.id);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  remove(@Request() req: any, @Param('id') id: string) {
+    return this.postsService.remove(id, req.user.id);
+  }
+
+  @Post(':id/like')
+  toggleLike(@Request() req: any, @Param('id') id: string) {
+    return this.postsService.toggleLike(id, req.user.id);
+  }
+
+  @Get(':id/comments')
+  getComments(@Param('id') id: string) {
+    return this.postsService.getComments(id);
+  }
+
+  @Post(':id/comments')
+  addComment(@Request() req: any, @Param('id') id: string, @Body() dto: CreateCommentDto) {
+    return this.postsService.addComment(id, dto.content, req.user.id);
+  }
+
+  @Delete(':id/comments/:commentId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  removeComment(@Request() req: any, @Param('commentId') commentId: string) {
+    return this.postsService.removeComment(commentId, req.user.id);
+  }
+}
