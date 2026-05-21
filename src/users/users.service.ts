@@ -38,6 +38,17 @@ export class UsersService {
    * before inserting to produce a clear conflict message instead of a raw DB error.
    * @throws ConflictException on duplicate email, username, or phone number.
    */
+  search(query: string, excludeId: string): Promise<User[]> {
+    return this.usersRepo
+      .createQueryBuilder('user')
+      .where('user.id != :excludeId', { excludeId })
+      .andWhere('LOWER(user.username) LIKE LOWER(:q)', { q: `%${query}%` })
+      .andWhere('user.isActive = true')
+      .select(['user.id', 'user.username'])
+      .limit(20)
+      .getMany();
+  }
+
   async create(data: Partial<User>): Promise<User> {
     const existing = await this.usersRepo.findOne({
       where: [{ email: data.email }, { username: data.username }, { phoneNumber: data.phoneNumber }],
