@@ -10,6 +10,12 @@ import { UsersService } from './users.service';
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
+  @Get()
+  @ApiOperation({ summary: 'List all users except the current user' })
+  findAll(@Request() req: any) {
+    return this.usersService.findAll(req.user.id);
+  }
+
   @Get('search')
   @ApiOperation({ summary: 'Search users by username' })
   @ApiQuery({ name: 'q', required: true, description: 'Username substring to search' })

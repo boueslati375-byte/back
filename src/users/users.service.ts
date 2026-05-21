@@ -38,6 +38,16 @@ export class UsersService {
    * before inserting to produce a clear conflict message instead of a raw DB error.
    * @throws ConflictException on duplicate email, username, or phone number.
    */
+  findAll(excludeId: string): Promise<User[]> {
+    return this.usersRepo
+      .createQueryBuilder('user')
+      .where('user.id != :excludeId', { excludeId })
+      .andWhere('user.isActive = true')
+      .select(['user.id', 'user.username'])
+      .orderBy('user.username', 'ASC')
+      .getMany();
+  }
+
   search(query: string, excludeId: string): Promise<User[]> {
     return this.usersRepo
       .createQueryBuilder('user')
