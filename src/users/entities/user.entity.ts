@@ -19,6 +19,15 @@ export class User {
   @Column({ name: 'phone_number', unique: true })
   phoneNumber: string;
 
+  @Column({ nullable: true })
+  fullName: string;
+
+  @Column({ nullable: true, length: 160 })
+  bio: string;
+
+  @Column({ nullable: true })
+  avatarUrl: string;
+
   @Column({ select: false })
   password: string;
 

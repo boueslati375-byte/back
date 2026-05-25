@@ -1,6 +1,6 @@
 import {
   WebSocketGateway, WebSocketServer, SubscribeMessage,
-  OnGatewayConnection, OnGatewayDisconnect, ConnectedSocket,
+  OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect, ConnectedSocket,
   MessageBody, WsException,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
@@ -9,10 +9,8 @@ import { UsersService } from '../users/users.service';
 import { ChatService } from '../chat/chat.service';
 import { GroupsService } from '../groups/groups.service';
 import { ChannelsService } from '../channels/channels.service';
-import { CallsService } from '../calls/calls.service';
-import { CallStatus } from '../calls/entities/call.entity';
+import { NotificationsService } from '../notifications/notifications.service';
 import { SendMessageDto } from '../chat/dto/send-message.dto';
-import { CallType } from '../calls/entities/call.entity';
 
 // in-memory presence map: userId -> socketId[]
 const presenceMap = new Map<string, Set<string>>();
@@ -21,7 +19,7 @@ const presenceMap = new Map<string, Set<string>>();
   cors: { origin: '*', credentials: false },
   namespace: '/',
 })
-export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server: Server;
 
@@ -31,8 +29,12 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     private chatService: ChatService,
     private groupsService: GroupsService,
     private channelsService: ChannelsService,
-    private callsService: CallsService,
+    private notificationsService: NotificationsService,
   ) {}
+
+  afterInit(server: Server) {
+    this.notificationsService.setServer(server);
+  }
 
   // ─── Connection lifecycle ────────────────────────────────────────────────────
 
@@ -194,104 +196,4 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     return { success: true };
   }
 
-  // ─── Call Signaling (WebRTC) ─────────────────────────────────────────────────
-
-  @SubscribeMessage('call_initiate')
-  async handleCallInitiate(
-    @ConnectedSocket() client: Socket,
-    @MessageBody() data: { calleeId: string; callType: CallType; conversationId?: string },
-  ) {
-    const caller = client.data.user;
-    const call = await this.callsService.initiateCall(caller.id, {
-      calleeId: data.calleeId,
-      callType: data.callType,
-      conversationId: data.conversationId,
-    });
-
-    // notify callee
-    this.server.to(`user:${data.calleeId}`).emit('call_incoming', {
-      call,
-      caller: { id: caller.id, username: caller.username },
-    });
-
-    return call;
-  }
-
-  @SubscribeMessage('call_accept')
-  async handleCallAccept(
-    @ConnectedSocket() client: Socket,
-    @MessageBody() data: { callId: string },
-  ) {
-    const userId = client.data.user.id;
-    const call = await this.callsService.acceptCall(data.callId, userId);
-
-    // notify caller
-    this.server.to(`user:${call.callerId}`).emit('call_accepted', { call });
-    // join both to a call room
-    client.join(`call:${call.id}`);
-    this.server.to(`user:${call.callerId}`).emit('call_join_room', { callId: call.id });
-
-    return call;
-  }
-
-  @SubscribeMessage('call_reject')
-  async handleCallReject(
-    @ConnectedSocket() client: Socket,
-    @MessageBody() data: { callId: string },
-  ) {
-    const userId = client.data.user.id;
-    const call = await this.callsService.rejectCall(data.callId, userId);
-    this.server.to(`user:${call.callerId}`).emit('call_rejected', { call });
-    return call;
-  }
-
-  @SubscribeMessage('call_end')
-  async handleCallEnd(
-    @ConnectedSocket() client: Socket,
-    @MessageBody() data: { callId: string },
-  ) {
-    const userId = client.data.user.id;
-    const call = await this.callsService.endCall(data.callId, userId);
-    this.server.to(`call:${call.id}`).emit('call_ended', { call });
-    this.server.to(`user:${call.callerId}`).emit('call_ended', { call });
-    this.server.to(`user:${call.calleeId}`).emit('call_ended', { call });
-    return call;
-  }
-
-  // WebRTC signaling relay
-  @SubscribeMessage('webrtc_offer')
-  handleWebRtcOffer(
-    @ConnectedSocket() client: Socket,
-    @MessageBody() data: { callId: string; targetUserId: string; sdp: RTCSessionDescriptionInit },
-  ) {
-    this.server.to(`user:${data.targetUserId}`).emit('webrtc_offer', {
-      callId: data.callId,
-      sdp: data.sdp,
-      fromUserId: client.data.user.id,
-    });
-  }
-
-  @SubscribeMessage('webrtc_answer')
-  handleWebRtcAnswer(
-    @ConnectedSocket() client: Socket,
-    @MessageBody() data: { callId: string; targetUserId: string; sdp: RTCSessionDescriptionInit },
-  ) {
-    this.server.to(`user:${data.targetUserId}`).emit('webrtc_answer', {
-      callId: data.callId,
-      sdp: data.sdp,
-      fromUserId: client.data.user.id,
-    });
-  }
-
-  @SubscribeMessage('webrtc_ice_candidate')
-  handleIceCandidate(
-    @ConnectedSocket() client: Socket,
-    @MessageBody() data: { callId: string; targetUserId: string; candidate: RTCIceCandidateInit },
-  ) {
-    this.server.to(`user:${data.targetUserId}`).emit('webrtc_ice_candidate', {
-      callId: data.callId,
-      candidate: data.candidate,
-      fromUserId: client.data.user.id,
-    });
-  }
 }

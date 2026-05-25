@@ -11,6 +11,9 @@ export class Meetup {
   @Column()
   emoji: string;
 
+  @Column({ nullable: true })
+  niche: string;
+
   @Column({ default: false })
   hasNew: boolean;
 

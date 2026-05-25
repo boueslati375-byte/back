@@ -8,6 +8,10 @@ export class CreateMeetupDto {
   emoji: string;
 
   @IsOptional()
+  @IsString()
+  niche?: string;
+
+  @IsOptional()
   @IsBoolean()
   hasNew?: boolean;
 }

@@ -6,8 +6,7 @@ import { UsersModule } from '../users/users.module';
 import { ChatModule } from '../chat/chat.module';
 import { GroupsModule } from '../groups/groups.module';
 import { ChannelsModule } from '../channels/channels.module';
-import { CallsModule } from '../calls/calls.module';
-
+import { NotificationsModule } from '../notifications/notifications.module';
 @Module({
   imports: [
     JwtModule.registerAsync({
@@ -21,7 +20,7 @@ import { CallsModule } from '../calls/calls.module';
     ChatModule,
     GroupsModule,
     ChannelsModule,
-    CallsModule,
+    NotificationsModule,
   ],
   providers: [RealtimeGateway],
 })

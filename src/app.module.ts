@@ -11,7 +11,7 @@ import { MeetupsModule } from './meetups/meetups.module';
 import { ChatModule } from './chat/chat.module';
 import { GroupsModule } from './groups/groups.module';
 import { ChannelsModule } from './channels/channels.module';
-import { CallsModule } from './calls/calls.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { RealtimeModule } from './realtime/realtime.module';
 
 import { User } from './users/entities/user.entity';
@@ -20,6 +20,7 @@ import { Post } from './posts/entities/post.entity';
 import { Comment } from './posts/entities/comment.entity';
 import { Like } from './posts/entities/like.entity';
 import { Meetup } from './meetups/entities/meetup.entity';
+import { MeetupMember } from './meetups/entities/meetup-member.entity';
 import { Conversation } from './chat/entities/conversation.entity';
 import { Message } from './chat/entities/message.entity';
 import { Group } from './groups/entities/group.entity';
@@ -28,7 +29,8 @@ import { GroupMessage } from './groups/entities/group-message.entity';
 import { Channel } from './channels/entities/channel.entity';
 import { ChannelMember } from './channels/entities/channel-member.entity';
 import { ChannelMessage } from './channels/entities/channel-message.entity';
-import { Call } from './calls/entities/call.entity';
+import { Notification } from './notifications/entities/notification.entity';
+import { Follow } from './users/entities/follow.entity';
 
 @Module({
   imports: [
@@ -44,11 +46,11 @@ import { Call } from './calls/entities/call.entity';
         password: config.get('DB_PASSWORD'),
         database: config.get('DB_NAME'),
         entities: [
-          User, Role, Post, Comment, Like, Meetup,
+          User, Role, Post, Comment, Like, Meetup, MeetupMember,
           Conversation, Message,
           Group, GroupMember, GroupMessage,
           Channel, ChannelMember, ChannelMessage,
-          Call,
+          Notification, Follow,
         ],
         synchronize: true,
       }),
@@ -61,7 +63,7 @@ import { Call } from './calls/entities/call.entity';
     ChatModule,
     GroupsModule,
     ChannelsModule,
-    CallsModule,
+    NotificationsModule,
     RealtimeModule,
   ],
   controllers: [AppController],

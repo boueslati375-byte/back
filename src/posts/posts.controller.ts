@@ -15,6 +15,11 @@ import { CreateCommentDto } from './dto/create-comment.dto';
 export class PostsController {
   constructor(private readonly postsService: PostsService) {}
 
+  @Get('search')
+  search(@Request() req: any, @Query('q') q: string) {
+    return this.postsService.search(q?.trim() ?? '', req.user.id);
+  }
+
   @Get()
   findAll(
     @Request() req: any,

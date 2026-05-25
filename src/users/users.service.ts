@@ -1,13 +1,19 @@
-import { Injectable, ConflictException } from '@nestjs/common';
+import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from './entities/user.entity';
+import { Follow } from './entities/follow.entity';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../notifications/entities/notification.entity';
 
 @Injectable()
 export class UsersService {
   constructor(
     @InjectRepository(User)
     private readonly usersRepo: Repository<User>,
+    @InjectRepository(Follow)
+    private readonly followRepo: Repository<Follow>,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   /**
@@ -57,6 +63,50 @@ export class UsersService {
       .select(['user.id', 'user.username'])
       .limit(20)
       .getMany();
+  }
+
+  async getMyProfile(userId: string) {
+    const user = await this.usersRepo.findOne({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+    const [followerCount, followingCount] = await Promise.all([
+      this.followRepo.count({ where: { followingId: userId } }),
+      this.followRepo.count({ where: { followerId: userId } }),
+    ]);
+    return { id: user.id, username: user.username, fullName: user.fullName ?? null, bio: user.bio ?? null, avatarUrl: user.avatarUrl ?? null, followerCount, followingCount };
+  }
+
+  async updateMyProfile(userId: string, data: { fullName?: string; bio?: string; avatarUrl?: string }) {
+    await this.usersRepo.update(userId, {
+      ...(data.fullName !== undefined && { fullName: data.fullName }),
+      ...(data.bio !== undefined && { bio: data.bio }),
+      ...(data.avatarUrl !== undefined && { avatarUrl: data.avatarUrl }),
+    });
+    return this.getMyProfile(userId);
+  }
+
+  async getFollowingIds(userId: string): Promise<string[]> {
+    const rows = await this.followRepo.find({ where: { followerId: userId }, select: ['followingId'] });
+    return rows.map(r => r.followingId);
+  }
+
+  async follow(followerId: string, followingId: string): Promise<{ following: boolean }> {
+    const existing = await this.followRepo.findOne({ where: { followerId, followingId } });
+    if (existing) {
+      await this.followRepo.remove(existing);
+      return { following: false };
+    }
+    await this.followRepo.save(this.followRepo.create({ followerId, followingId }));
+    this.notificationsService.create({
+      userId: followingId,
+      type: NotificationType.FOLLOW,
+      actorId: followerId,
+    });
+    return { following: true };
+  }
+
+  async isFollowing(followerId: string, followingId: string): Promise<boolean> {
+    const existing = await this.followRepo.findOne({ where: { followerId, followingId } });
+    return !!existing;
   }
 
   async create(data: Partial<User>): Promise<User> {

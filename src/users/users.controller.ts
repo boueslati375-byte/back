@@ -1,7 +1,11 @@
-import { Controller, Get, Query, UseGuards, Request } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
+import { Controller, Get, Post, Patch, Param, Query, Body, UseGuards, Request, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery, ApiConsumes } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { diskStorage } from 'multer';
+import { extname } from 'path';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { UsersService } from './users.service';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 
 @ApiTags('users')
 @ApiBearerAuth()
@@ -9,6 +13,42 @@ import { UsersService } from './users.service';
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
+
+  @Get('me')
+  @ApiOperation({ summary: 'Get own profile with follower/following counts' })
+  getMe(@Request() req: any) {
+    return this.usersService.getMyProfile(req.user.id);
+  }
+
+  @Patch('me')
+  @ApiOperation({ summary: 'Update own profile (fullName, bio, avatarUrl)' })
+  updateMe(@Request() req: any, @Body() dto: UpdateProfileDto) {
+    return this.usersService.updateMyProfile(req.user.id, dto);
+  }
+
+  @Post('me/avatar')
+  @ApiOperation({ summary: 'Upload own avatar' })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file', {
+    storage: diskStorage({
+      destination: './uploads/avatars',
+      filename: (_req, file, cb) =>
+        cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}${extname(file.originalname)}`),
+    }),
+    limits: { fileSize: 5 * 1024 * 1024 },
+  }))
+  uploadAvatar(@Request() req: any, @UploadedFile() file: Express.Multer.File) {
+    const proto = req.headers['x-forwarded-proto'] ?? 'http';
+    const host = req.headers['x-forwarded-host'] ?? req.headers.host;
+    const avatarUrl = `${proto}://${host}/uploads/avatars/${file.filename}`;
+    return this.usersService.updateMyProfile(req.user.id, { avatarUrl });
+  }
+
+  @Get('following-ids')
+  @ApiOperation({ summary: 'Get IDs of users the current user follows' })
+  followingIds(@Request() req: any) {
+    return this.usersService.getFollowingIds(req.user.id);
+  }
 
   @Get()
   @ApiOperation({ summary: 'List all users except the current user' })
@@ -18,9 +58,15 @@ export class UsersController {
 
   @Get('search')
   @ApiOperation({ summary: 'Search users by username' })
-  @ApiQuery({ name: 'q', required: true, description: 'Username substring to search' })
+  @ApiQuery({ name: 'q', required: true })
   search(@Query('q') q: string, @Request() req: any) {
     if (!q || q.trim().length < 1) return [];
     return this.usersService.search(q.trim(), req.user.id);
+  }
+
+  @Post(':id/follow')
+  @ApiOperation({ summary: 'Follow or unfollow a user (toggle)' })
+  follow(@Param('id') id: string, @Request() req: any) {
+    return this.usersService.follow(req.user.id, id);
   }
 }
