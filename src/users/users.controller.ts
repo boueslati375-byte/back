@@ -1,18 +1,21 @@
 import { Controller, Get, Post, Patch, Param, Query, Body, UseGuards, Request, UseInterceptors, UploadedFile } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery, ApiConsumes } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { extname } from 'path';
+import { memoryStorage } from 'multer';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { UsersService } from './users.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { CloudinaryService } from '../common/cloudinary.service';
 
 @ApiTags('users')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @Controller('users')
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly cloudinaryService: CloudinaryService,
+  ) {}
 
   @Get('me')
   @ApiOperation({ summary: 'Get own profile with follower/following counts' })
@@ -30,17 +33,11 @@ export class UsersController {
   @ApiOperation({ summary: 'Upload own avatar' })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('file', {
-    storage: diskStorage({
-      destination: './uploads/avatars',
-      filename: (_req, file, cb) =>
-        cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}${extname(file.originalname)}`),
-    }),
+    storage: memoryStorage(),
     limits: { fileSize: 5 * 1024 * 1024 },
   }))
-  uploadAvatar(@Request() req: any, @UploadedFile() file: Express.Multer.File) {
-    const proto = req.headers['x-forwarded-proto'] ?? 'http';
-    const host = req.headers['x-forwarded-host'] ?? req.headers.host;
-    const avatarUrl = `${proto}://${host}/uploads/avatars/${file.filename}`;
+  async uploadAvatar(@Request() req: any, @UploadedFile() file: Express.Multer.File) {
+    const avatarUrl = await this.cloudinaryService.upload(file.buffer, file.originalname, 'sociale/avatars');
     return this.usersService.updateMyProfile(req.user.id, { avatarUrl });
   }
 

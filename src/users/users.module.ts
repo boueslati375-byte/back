@@ -5,11 +5,12 @@ import { Follow } from './entities/follow.entity';
 import { UsersService } from './users.service';
 import { UsersController } from './users.controller';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { CloudinaryService } from '../common/cloudinary.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([User, Follow]), NotificationsModule],
   controllers: [UsersController],
-  providers: [UsersService],
+  providers: [UsersService, CloudinaryService],
   exports: [UsersService],
 })
 export class UsersModule {}

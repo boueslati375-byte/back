@@ -5,31 +5,31 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { extname } from 'path';
+import { memoryStorage } from 'multer';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PostsService } from './posts.service';
 import { CreatePostDto } from './dto/create-post.dto';
 import { CreateCommentDto } from './dto/create-comment.dto';
+import { CloudinaryService } from '../common/cloudinary.service';
 
 @ApiTags('posts')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @Controller('posts')
 export class PostsController {
-  constructor(private readonly postsService: PostsService) {}
+  constructor(
+    private readonly postsService: PostsService,
+    private readonly cloudinaryService: CloudinaryService,
+  ) {}
 
   @Post('upload')
   @UseInterceptors(FileInterceptor('file', {
-    storage: diskStorage({
-      destination: './uploads/posts',
-      filename: (_, file, cb) => cb(null, `${Date.now()}${extname(file.originalname)}`),
-    }),
+    storage: memoryStorage(),
     limits: { fileSize: 100 * 1024 * 1024 },
   }))
-  uploadMedia(@Request() req: any, @UploadedFile() file: Express.Multer.File) {
-    const baseUrl = process.env.API_URL ?? `http://localhost:${process.env.PORT ?? 3000}`;
-    return { url: `${baseUrl}/uploads/posts/${file.filename}` };
+  async uploadMedia(@UploadedFile() file: Express.Multer.File) {
+    const url = await this.cloudinaryService.upload(file.buffer, file.originalname);
+    return { url };
   }
 
   @Get('search')
