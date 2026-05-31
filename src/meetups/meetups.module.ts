@@ -9,5 +9,6 @@ import { MeetupsController } from './meetups.controller';
   imports: [TypeOrmModule.forFeature([Meetup, MeetupMember])],
   controllers: [MeetupsController],
   providers: [MeetupsService],
+  exports: [MeetupsService],
 })
 export class MeetupsModule {}

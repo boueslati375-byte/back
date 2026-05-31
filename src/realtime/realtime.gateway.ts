@@ -10,6 +10,7 @@ import { ChatService } from '../chat/chat.service';
 import { GroupsService } from '../groups/groups.service';
 import { ChannelsService } from '../channels/channels.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { MeetupsService } from '../meetups/meetups.service';
 import { SendMessageDto } from '../chat/dto/send-message.dto';
 
 // in-memory presence map: userId -> socketId[]
@@ -30,6 +31,7 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     private groupsService: GroupsService,
     private channelsService: ChannelsService,
     private notificationsService: NotificationsService,
+    private meetupsService: MeetupsService,
   ) {}
 
   afterInit(server: Server) {

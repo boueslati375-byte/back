@@ -37,9 +37,13 @@ export class MeetupsService implements OnApplicationBootstrap {
   }
 
   async onApplicationBootstrap() {
-    const count = await this.meetupRepo.count();
-    if (count === 0) {
-      await this.meetupRepo.save(SEED_DATA.map(d => this.meetupRepo.create(d)));
+    for (const data of SEED_DATA) {
+      const existing = await this.meetupRepo.findOne({ where: { name: data.name } });
+      if (!existing) {
+        await this.meetupRepo.save(this.meetupRepo.create(data));
+      } else if (!existing.subNiche && data.subNiche) {
+        await this.meetupRepo.update(existing.id, { subNiche: data.subNiche });
+      }
     }
   }
 
