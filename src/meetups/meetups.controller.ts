@@ -15,8 +15,8 @@ export class MeetupsController {
   constructor(private readonly meetupsService: MeetupsService) {}
 
   @Get()
-  findAll(@Request() req: any, @Query('niche') niche?: string) {
-    return this.meetupsService.findAll(req.user.id, niche);
+  findAll(@Request() req: any, @Query('niche') niche?: string, @Query('search') search?: string) {
+    return this.meetupsService.findAll(req.user.id, niche, search);
   }
 
   @Post()

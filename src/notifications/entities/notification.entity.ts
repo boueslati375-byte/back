@@ -8,6 +8,7 @@ export enum NotificationType {
   LIKE = 'like',
   COMMENT = 'comment',
   FOLLOW = 'follow',
+  MESSAGE = 'message',
 }
 
 @Entity('notifications')
@@ -30,6 +31,9 @@ export class Notification {
 
   @Column({ nullable: true, type: 'uuid' })
   postId: string | null;
+
+  @Column({ nullable: true, type: 'uuid' })
+  conversationId: string | null;
 
   @Column({ default: false })
   isRead: boolean;

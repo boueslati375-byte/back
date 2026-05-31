@@ -13,6 +13,8 @@ import { GroupsModule } from './groups/groups.module';
 import { ChannelsModule } from './channels/channels.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { RealtimeModule } from './realtime/realtime.module';
+import { NichesModule } from './niches/niches.module';
+import { XpsTVModule } from './xpstv/xpstv.module';
 
 import { User } from './users/entities/user.entity';
 import { Role } from './roles/entities/role.entity';
@@ -31,6 +33,9 @@ import { ChannelMember } from './channels/entities/channel-member.entity';
 import { ChannelMessage } from './channels/entities/channel-message.entity';
 import { Notification } from './notifications/entities/notification.entity';
 import { Follow } from './users/entities/follow.entity';
+import { Niche } from './niches/entities/niche.entity';
+import { SubNiche } from './niches/entities/sub-niche.entity';
+import { XpsTVVideo } from './xpstv/entities/xpstv-video.entity';
 
 @Module({
   imports: [
@@ -51,6 +56,8 @@ import { Follow } from './users/entities/follow.entity';
           Group, GroupMember, GroupMessage,
           Channel, ChannelMember, ChannelMessage,
           Notification, Follow,
+          Niche, SubNiche,
+          XpsTVVideo,
         ],
         synchronize: true,
       }),
@@ -65,6 +72,8 @@ import { Follow } from './users/entities/follow.entity';
     ChannelsModule,
     NotificationsModule,
     RealtimeModule,
+    NichesModule,
+    XpsTVModule,
   ],
   controllers: [AppController],
   providers: [AppService],

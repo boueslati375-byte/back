@@ -17,14 +17,18 @@ export class PostsService {
     private readonly notificationsService: NotificationsService,
   ) {}
 
-  async search(query: string, userId: string) {
-    const posts = await this.postRepo
+  async search(query: string, userId: string, niche?: string) {
+    const qb = this.postRepo
       .createQueryBuilder('post')
       .leftJoinAndSelect('post.author', 'author')
+      .leftJoinAndSelect('post.subNiche', 'subNiche')
       .where('LOWER(post.content) LIKE LOWER(:q)', { q: `%${query}%` })
       .orderBy('post.createdAt', 'DESC')
-      .limit(20)
-      .getMany();
+      .limit(20);
+
+    if (niche) qb.andWhere('post.niche = :niche', { niche });
+
+    const posts = await qb.getMany();
 
     if (!posts.length) return [];
 
@@ -45,7 +49,9 @@ export class PostsService {
       id: post.id,
       content: post.content,
       imageUrl: post.imageUrl ?? null,
+      videoUrl: post.videoUrl ?? null,
       niche: post.niche ?? null,
+      subNiche: post.subNiche ? { id: post.subNiche.id, name: post.subNiche.name } : null,
       feedType: post.feedType,
       author: { id: post.author.id, username: post.author.username, avatarUrl: post.author.avatarUrl ?? null },
       likesCount: post.likesCount,
@@ -59,6 +65,7 @@ export class PostsService {
     const qb = this.postRepo
       .createQueryBuilder('post')
       .leftJoinAndSelect('post.author', 'author')
+      .leftJoinAndSelect('post.subNiche', 'subNiche')
       .orderBy('post.createdAt', 'DESC');
 
     if (feedType) qb.andWhere('post.feedType = :feedType', { feedType });
@@ -88,7 +95,9 @@ export class PostsService {
       id: post.id,
       content: post.content,
       imageUrl: post.imageUrl ?? null,
+      videoUrl: post.videoUrl ?? null,
       niche: post.niche ?? null,
+      subNiche: post.subNiche ? { id: post.subNiche.id, name: post.subNiche.name } : null,
       feedType: post.feedType,
       author: { id: post.author.id, username: post.author.username, avatarUrl: post.author.avatarUrl ?? null },
       likesCount: post.likesCount,
@@ -102,17 +111,21 @@ export class PostsService {
     const post = this.postRepo.create({
       content: dto.content,
       imageUrl: dto.imageUrl,
+      videoUrl: dto.videoUrl,
       niche: dto.niche,
+      subNicheId: dto.subNicheId ?? null,
       feedType: dto.feedType ?? FeedType.ALLINONCE,
       authorId: userId,
     });
     const saved = await this.postRepo.save(post);
-    const full = await this.postRepo.findOne({ where: { id: saved.id }, relations: ['author'] });
+    const full = await this.postRepo.findOne({ where: { id: saved.id }, relations: ['author', 'subNiche'] });
     return {
       id: full!.id,
       content: full!.content,
       imageUrl: full!.imageUrl ?? null,
+      videoUrl: full!.videoUrl ?? null,
       niche: full!.niche ?? null,
+      subNiche: full!.subNiche ? { id: full!.subNiche.id, name: full!.subNiche.name } : null,
       feedType: full!.feedType,
       author: { id: full!.author.id, username: full!.author.username },
       likesCount: 0,

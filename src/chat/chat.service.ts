@@ -6,6 +6,8 @@ import { Message } from './entities/message.entity';
 import { UsersService } from '../users/users.service';
 import { CreateConversationDto } from './dto/create-conversation.dto';
 import { SendMessageDto } from './dto/send-message.dto';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../notifications/entities/notification.entity';
 
 @Injectable()
 export class ChatService {
@@ -13,6 +15,7 @@ export class ChatService {
     @InjectRepository(Conversation) private conversationRepo: Repository<Conversation>,
     @InjectRepository(Message) private messageRepo: Repository<Message>,
     private usersService: UsersService,
+    private notificationsService: NotificationsService,
   ) {}
 
   async getOrCreateConversation(userId: string, dto: CreateConversationDto): Promise<Conversation> {
@@ -73,6 +76,22 @@ export class ChatService {
     const saved = await this.messageRepo.save(msg);
     await this.conversationRepo.update(convId, { lastMessageAt: new Date() });
     const sent = await this.messageRepo.findOne({ where: { id: saved.id } });
+
+    // Notify the other participant(s)
+    const conv = await this.conversationRepo.findOne({ where: { id: convId } });
+    if (conv) {
+      for (const participant of conv.participants) {
+        if (participant.id !== senderId) {
+          this.notificationsService.create({
+            userId: participant.id,
+            type: NotificationType.MESSAGE,
+            actorId: senderId,
+            conversationId: convId,
+          });
+        }
+      }
+    }
+
     return sent!;
   }
 

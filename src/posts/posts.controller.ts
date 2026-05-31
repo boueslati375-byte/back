@@ -1,8 +1,12 @@
 import {
   Controller, Get, Post, Delete, Body, Param, Query,
   Request, UseGuards, HttpCode, HttpStatus,
+  UseInterceptors, UploadedFile,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { diskStorage } from 'multer';
+import { extname } from 'path';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PostsService } from './posts.service';
 import { CreatePostDto } from './dto/create-post.dto';
@@ -15,9 +19,22 @@ import { CreateCommentDto } from './dto/create-comment.dto';
 export class PostsController {
   constructor(private readonly postsService: PostsService) {}
 
+  @Post('upload')
+  @UseInterceptors(FileInterceptor('file', {
+    storage: diskStorage({
+      destination: './uploads/posts',
+      filename: (_, file, cb) => cb(null, `${Date.now()}${extname(file.originalname)}`),
+    }),
+    limits: { fileSize: 100 * 1024 * 1024 },
+  }))
+  uploadMedia(@Request() req: any, @UploadedFile() file: Express.Multer.File) {
+    const baseUrl = process.env.API_URL ?? `http://localhost:${process.env.PORT ?? 3000}`;
+    return { url: `${baseUrl}/uploads/posts/${file.filename}` };
+  }
+
   @Get('search')
-  search(@Request() req: any, @Query('q') q: string) {
-    return this.postsService.search(q?.trim() ?? '', req.user.id);
+  search(@Request() req: any, @Query('q') q: string, @Query('niche') niche?: string) {
+    return this.postsService.search(q?.trim() ?? '', req.user.id, niche);
   }
 
   @Get()

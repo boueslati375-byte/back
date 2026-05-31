@@ -47,11 +47,17 @@ export class MeetupsService implements OnApplicationBootstrap {
     }
   }
 
-  async findAll(userId: string, niche?: string) {
-    const meetups = await this.meetupRepo.find({
-      where: niche ? { niche } : {},
-      order: { createdAt: 'ASC' },
-    });
+  async findAll(userId: string, niche?: string, search?: string) {
+    const qb = this.meetupRepo.createQueryBuilder('m').orderBy('m.createdAt', 'ASC');
+    if (niche) qb.andWhere('m.niche = :niche', { niche });
+    if (search) {
+      const q = `%${search}%`;
+      qb.andWhere(
+        '(LOWER(m.name) LIKE LOWER(:q) OR LOWER(m.niche) LIKE LOWER(:q) OR LOWER(m."subNiche") LIKE LOWER(:q))',
+        { q },
+      );
+    }
+    const meetups = await qb.getMany();
     if (!meetups.length) return [];
 
     const meetupIds = meetups.map(m => m.id);

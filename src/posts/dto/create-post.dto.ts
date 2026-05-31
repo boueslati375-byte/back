@@ -1,4 +1,4 @@
-import { IsString, IsOptional, MaxLength, IsEnum } from 'class-validator';
+import { IsString, IsOptional, MaxLength, IsEnum, IsUUID } from 'class-validator';
 import { FeedType } from '../entities/post.entity';
 
 export class CreatePostDto {
@@ -12,7 +12,15 @@ export class CreatePostDto {
 
   @IsOptional()
   @IsString()
+  videoUrl?: string;
+
+  @IsOptional()
+  @IsString()
   niche?: string;
+
+  @IsOptional()
+  @IsUUID()
+  subNicheId?: string;
 
   @IsOptional()
   @IsEnum(FeedType)

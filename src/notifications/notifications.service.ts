@@ -9,6 +9,7 @@ export interface CreateNotificationData {
   type: NotificationType;
   actorId: string;
   postId?: string;
+  conversationId?: string;
 }
 
 @Injectable()
@@ -34,6 +35,7 @@ export class NotificationsService {
         type: data.type,
         actorId: data.actorId,
         postId: data.postId ?? null,
+        conversationId: data.conversationId ?? null,
       }),
     );
 
