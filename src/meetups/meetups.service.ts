@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, OnApplicationBootstrap } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { Server } from 'socket.io';
 import { Meetup } from './entities/meetup.entity';
 import { MeetupMember } from './entities/meetup-member.entity';
 import { CreateMeetupDto } from './dto/create-meetup.dto';
@@ -16,10 +17,16 @@ const SEED_DATA = [
 
 @Injectable()
 export class MeetupsService implements OnApplicationBootstrap {
+  private server: Server | null = null;
+
   constructor(
     @InjectRepository(Meetup) private readonly meetupRepo: Repository<Meetup>,
     @InjectRepository(MeetupMember) private readonly memberRepo: Repository<MeetupMember>,
   ) {}
+
+  setServer(server: Server): void {
+    this.server = server;
+  }
 
   async onApplicationBootstrap() {
     const count = await this.meetupRepo.count();
@@ -78,6 +85,7 @@ export class MeetupsService implements OnApplicationBootstrap {
     }
 
     const membersCount = await this.memberRepo.count({ where: { meetupId } });
+    this.server?.emit('meetup_updated', { meetupId, membersCount });
     return { joined: !existing, membersCount };
   }
 

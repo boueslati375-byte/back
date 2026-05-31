@@ -3,6 +3,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Like } from 'typeorm';
+import { Server } from 'socket.io';
 import { Channel } from './entities/channel.entity';
 import { ChannelMember, ChannelRole } from './entities/channel-member.entity';
 import { ChannelMessage } from './entities/channel-message.entity';
@@ -11,11 +12,17 @@ import { SendMessageDto } from '../chat/dto/send-message.dto';
 
 @Injectable()
 export class ChannelsService {
+  private server: Server | null = null;
+
   constructor(
     @InjectRepository(Channel) private channelRepo: Repository<Channel>,
     @InjectRepository(ChannelMember) private memberRepo: Repository<ChannelMember>,
     @InjectRepository(ChannelMessage) private msgRepo: Repository<ChannelMessage>,
   ) {}
+
+  setServer(server: Server): void {
+    this.server = server;
+  }
 
   async create(ownerId: string, dto: CreateChannelDto): Promise<Channel> {
     const channel = this.channelRepo.create({ ...dto, ownerId });
@@ -89,6 +96,7 @@ export class ChannelsService {
     const saved = await this.msgRepo.save(msg);
     await this.channelRepo.update(channelId, { lastMessageAt: new Date() });
     const posted = await this.msgRepo.findOne({ where: { id: saved.id } });
+    this.server?.to(`channel:${channelId}`).emit('new_channel_message', { channelId, message: posted });
     return posted!;
   }
 

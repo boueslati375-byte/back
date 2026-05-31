@@ -34,6 +34,8 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
 
   afterInit(server: Server) {
     this.notificationsService.setServer(server);
+    this.channelsService.setServer(server);
+    this.meetupsService.setServer(server);
   }
 
   // ─── Connection lifecycle ────────────────────────────────────────────────────
