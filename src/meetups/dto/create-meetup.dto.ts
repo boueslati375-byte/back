@@ -12,6 +12,10 @@ export class CreateMeetupDto {
   niche?: string;
 
   @IsOptional()
+  @IsString()
+  subNiche?: string;
+
+  @IsOptional()
   @IsBoolean()
   hasNew?: boolean;
 }

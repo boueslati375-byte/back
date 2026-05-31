@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Post, Delete, Body, Param,
+  Controller, Get, Post, Delete, Body, Param, Query,
   UseGuards, Request, HttpCode, HttpStatus,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -15,8 +15,8 @@ export class MeetupsController {
   constructor(private readonly meetupsService: MeetupsService) {}
 
   @Get()
-  findAll(@Request() req: any) {
-    return this.meetupsService.findAll(req.user.id);
+  findAll(@Request() req: any, @Query('niche') niche?: string) {
+    return this.meetupsService.findAll(req.user.id, niche);
   }
 
   @Post()

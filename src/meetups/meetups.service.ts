@@ -7,12 +7,20 @@ import { MeetupMember } from './entities/meetup-member.entity';
 import { CreateMeetupDto } from './dto/create-meetup.dto';
 
 const SEED_DATA = [
-  { name: 'The Rooftop', emoji: '🍸', niche: 'Food & Drink', hasNew: true },
-  { name: 'Studio 12', emoji: '🎵', niche: 'Music', hasNew: true },
-  { name: 'Café Lumière', emoji: '☕', niche: 'Food & Drink', hasNew: false },
-  { name: 'Gallery 9', emoji: '🎨', niche: 'Art', hasNew: true },
+  { name: 'The Rooftop', emoji: '🍸', niche: 'Food & Drink', subNiche: 'Cocktails', hasNew: true },
+  { name: 'Studio 12', emoji: '🎵', niche: 'Music', subNiche: 'Jazz', hasNew: true },
+  { name: 'Café Lumière', emoji: '☕', niche: 'Food & Drink', subNiche: 'Coffee', hasNew: false },
+  { name: 'Gallery 9', emoji: '🎨', niche: 'Art', subNiche: 'Painting', hasNew: true },
   { name: 'The Loft', emoji: '🔥', hasNew: false },
-  { name: 'The Den', emoji: '🎭', niche: 'Film', hasNew: true },
+  { name: 'The Den', emoji: '🎭', niche: 'Film', subNiche: 'Indie', hasNew: true },
+  { name: 'Hoop Dreams', emoji: '🏀', niche: 'Sports', subNiche: 'Basketball', hasNew: true },
+  { name: 'Sunday League', emoji: '⚽', niche: 'Sports', subNiche: 'Football', hasNew: false },
+  { name: 'Net Setters', emoji: '🎾', niche: 'Sports', subNiche: 'Tennis', hasNew: false },
+  { name: 'Morning Miles', emoji: '🏃', niche: 'Sports', subNiche: 'Running', hasNew: true },
+  { name: 'The Grid', emoji: '💻', niche: 'Tech', subNiche: 'Web Dev', hasNew: false },
+  { name: 'Neural Café', emoji: '🤖', niche: 'Tech', subNiche: 'AI/ML', hasNew: true },
+  { name: 'Vinyl Nights', emoji: '🎶', niche: 'Music', subNiche: 'Hip-Hop', hasNew: false },
+  { name: 'The Frame', emoji: '📷', niche: 'Art', subNiche: 'Photography', hasNew: true },
 ];
 
 @Injectable()
@@ -35,8 +43,11 @@ export class MeetupsService implements OnApplicationBootstrap {
     }
   }
 
-  async findAll(userId: string) {
-    const meetups = await this.meetupRepo.find({ order: { createdAt: 'ASC' } });
+  async findAll(userId: string, niche?: string) {
+    const meetups = await this.meetupRepo.find({
+      where: niche ? { niche } : {},
+      order: { createdAt: 'ASC' },
+    });
     if (!meetups.length) return [];
 
     const meetupIds = meetups.map(m => m.id);
@@ -61,6 +72,7 @@ export class MeetupsService implements OnApplicationBootstrap {
       name: m.name,
       emoji: m.emoji,
       niche: m.niche ?? null,
+      subNiche: m.subNiche ?? null,
       hasNew: m.hasNew,
       membersCount: countMap.get(m.id) ?? 0,
       isJoined: joinedSet.has(m.id),

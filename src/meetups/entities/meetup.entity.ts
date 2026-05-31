@@ -14,6 +14,9 @@ export class Meetup {
   @Column({ nullable: true })
   niche: string;
 
+  @Column({ nullable: true })
+  subNiche: string;
+
   @Column({ default: false })
   hasNew: boolean;
 
