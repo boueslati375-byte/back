@@ -3,6 +3,7 @@ import {
   Request, UseGuards, HttpCode, HttpStatus,
   UseInterceptors, UploadedFile,
 } from '@nestjs/common';
+
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
@@ -21,6 +22,14 @@ export class PostsController {
     private readonly postsService: PostsService,
     private readonly cloudinaryService: CloudinaryService,
   ) {}
+
+  @Get('upload/signature')
+  getUploadSignature(
+    @Query('resource_type') resourceType: string = 'image',
+    @Query('folder') folder: string = 'sociale',
+  ) {
+    return this.cloudinaryService.generateSignature(folder, resourceType);
+  }
 
   @Post('upload')
   @UseInterceptors(FileInterceptor('file', {
