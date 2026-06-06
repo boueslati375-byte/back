@@ -127,7 +127,7 @@ export class PostsService {
       niche: full!.niche ?? null,
       subNiche: full!.subNiche ? { id: full!.subNiche.id, name: full!.subNiche.name } : null,
       feedType: full!.feedType,
-      author: { id: full!.author.id, username: full!.author.username },
+      author: { id: full!.author.id, username: full!.author.username, avatarUrl: full!.author.avatarUrl ?? null },
       likesCount: 0,
       commentsCount: 0,
       liked: false,
