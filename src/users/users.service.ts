@@ -109,6 +109,26 @@ export class UsersService {
     return !!existing;
   }
 
+  async getUserProfile(requesterId: string, targetId: string) {
+    const user = await this.usersRepo.findOne({ where: { id: targetId } });
+    if (!user) throw new NotFoundException('User not found');
+    const [followerCount, followingCount, isFollowing] = await Promise.all([
+      this.followRepo.count({ where: { followingId: targetId } }),
+      this.followRepo.count({ where: { followerId: targetId } }),
+      this.followRepo.findOne({ where: { followerId: requesterId, followingId: targetId } }),
+    ]);
+    return {
+      id: user.id,
+      username: user.username,
+      fullName: user.fullName ?? null,
+      bio: user.bio ?? null,
+      avatarUrl: user.avatarUrl ?? null,
+      followerCount,
+      followingCount,
+      isFollowing: !!isFollowing,
+    };
+  }
+
   async create(data: Partial<User>): Promise<User> {
     const existing = await this.usersRepo.findOne({
       where: [{ email: data.email }, { username: data.username }, { phoneNumber: data.phoneNumber }],

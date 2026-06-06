@@ -66,4 +66,10 @@ export class UsersController {
   follow(@Param('id') id: string, @Request() req: any) {
     return this.usersService.follow(req.user.id, id);
   }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get another user profile with follow status' })
+  getUserProfile(@Param('id') id: string, @Request() req: any) {
+    return this.usersService.getUserProfile(req.user.id, id);
+  }
 }

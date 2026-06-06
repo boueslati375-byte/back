@@ -61,7 +61,7 @@ export class PostsService {
     }));
   }
 
-  async findAll(userId: string, feedType?: string, niche?: string) {
+  async findAll(userId: string, feedType?: string, niche?: string, authorId?: string) {
     const qb = this.postRepo
       .createQueryBuilder('post')
       .leftJoinAndSelect('post.author', 'author')
@@ -70,6 +70,7 @@ export class PostsService {
 
     if (feedType) qb.andWhere('post.feedType = :feedType', { feedType });
     if (niche) qb.andWhere('post.niche = :niche', { niche });
+    if (authorId) qb.andWhere('post.authorId = :authorId', { authorId });
 
     const posts = await qb.getMany();
     if (!posts.length) return [];

@@ -51,8 +51,9 @@ export class PostsController {
     @Request() req: any,
     @Query('feedType') feedType?: string,
     @Query('niche') niche?: string,
+    @Query('authorId') authorId?: string,
   ) {
-    return this.postsService.findAll(req.user.id, feedType, niche);
+    return this.postsService.findAll(req.user.id, feedType, niche, authorId);
   }
 
   @Post()
