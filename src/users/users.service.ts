@@ -72,14 +72,15 @@ export class UsersService {
       this.followRepo.count({ where: { followingId: userId } }),
       this.followRepo.count({ where: { followerId: userId } }),
     ]);
-    return { id: user.id, username: user.username, fullName: user.fullName ?? null, bio: user.bio ?? null, avatarUrl: user.avatarUrl ?? null, followerCount, followingCount };
+    return { id: user.id, username: user.username, fullName: user.fullName ?? null, bio: user.bio ?? null, avatarUrl: user.avatarUrl ?? null, bannerUrl: user.bannerUrl ?? null, followerCount, followingCount };
   }
 
-  async updateMyProfile(userId: string, data: { fullName?: string; bio?: string; avatarUrl?: string }) {
+  async updateMyProfile(userId: string, data: { fullName?: string; bio?: string; avatarUrl?: string; bannerUrl?: string }) {
     await this.usersRepo.update(userId, {
       ...(data.fullName !== undefined && { fullName: data.fullName }),
       ...(data.bio !== undefined && { bio: data.bio }),
       ...(data.avatarUrl !== undefined && { avatarUrl: data.avatarUrl }),
+      ...(data.bannerUrl !== undefined && { bannerUrl: data.bannerUrl }),
     });
     return this.getMyProfile(userId);
   }

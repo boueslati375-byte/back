@@ -41,6 +41,18 @@ export class UsersController {
     return this.usersService.updateMyProfile(req.user.id, { avatarUrl });
   }
 
+  @Post('me/banner')
+  @ApiOperation({ summary: 'Upload own cover/banner image' })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file', {
+    storage: memoryStorage(),
+    limits: { fileSize: 10 * 1024 * 1024 },
+  }))
+  async uploadBanner(@Request() req: any, @UploadedFile() file: Express.Multer.File) {
+    const bannerUrl = await this.cloudinaryService.upload(file.buffer, file.originalname, 'sociale/banners');
+    return this.usersService.updateMyProfile(req.user.id, { bannerUrl });
+  }
+
   @Get('following-ids')
   @ApiOperation({ summary: 'Get IDs of users the current user follows' })
   followingIds(@Request() req: any) {

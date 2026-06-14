@@ -28,6 +28,9 @@ export class User {
   @Column({ nullable: true })
   avatarUrl: string;
 
+  @Column({ nullable: true })
+  bannerUrl: string;
+
   @Column({ select: false })
   password: string;
 
