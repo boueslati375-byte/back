@@ -38,13 +38,35 @@ export class ChatService {
   }
 
   async getUserConversations(userId: string): Promise<Conversation[]> {
-    return this.conversationRepo
+    const convs = await this.conversationRepo
       .createQueryBuilder('c')
       .innerJoin('c.participants', 'p', 'p.id = :userId', { userId })
       .leftJoinAndSelect('c.participants', 'participant')
       .orderBy('c.lastMessageAt', 'DESC', 'NULLS LAST')
       .addOrderBy('c.createdAt', 'DESC')
       .getMany();
+
+    if (convs.length === 0) return convs;
+
+    const convIds = convs.map((c) => c.id);
+    const lastMessages = await this.messageRepo
+      .createQueryBuilder('m')
+      .where('m.conversationId IN (:...ids)', { ids: convIds })
+      .andWhere('m.isDeleted = false')
+      .orderBy('m.createdAt', 'DESC')
+      .getMany();
+
+    const lastMsgByConv = new Map<string, Message>();
+    for (const msg of lastMessages) {
+      if (!lastMsgByConv.has(msg.conversationId)) {
+        lastMsgByConv.set(msg.conversationId, msg);
+      }
+    }
+
+    return convs.map((c) => ({
+      ...c,
+      messages: lastMsgByConv.has(c.id) ? [lastMsgByConv.get(c.id)!] : [],
+    }));
   }
 
   async getConversation(convId: string, userId: string): Promise<Conversation> {
